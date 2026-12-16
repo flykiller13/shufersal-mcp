@@ -3,12 +3,13 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { ensureBrowser, executeScript } from "../browser.js";
 import { CONFIG } from "../config.js";
 import { SearchApiResponse, SearchResultItem } from "../types.shufersal.js";
+import { rememberWeightSteps } from "../quantities.js";
 
 export const registerSearchShufersalTool = (server: McpServer) => {
 	server.registerTool(
 		"search_shufersal",
 		{
-			description: "Search for products on Shufersal website. Results are sorted by previous purchase history.",
+			description: "Search Shufersal by purchase history. For BY_WEIGHT, weightIncrement is the quantity step in grams.",
 			inputSchema: {
 				query: z.string().describe("Product search query (e.g., 'milk', 'bread', 'tomatoes')")
 			}
@@ -18,7 +19,7 @@ export const registerSearchShufersalTool = (server: McpServer) => {
 				const page = await ensureBrowser();
 				const currentUrl = page.url();
 
-				if (!currentUrl.includes("shufersal")) {
+				if (!currentUrl.startsWith(CONFIG.SHUFERSAL_BASE_URL)) {
 					return {
 						content: [{
 							type: "text" as const,
@@ -70,10 +71,12 @@ export const registerSearchShufersalTool = (server: McpServer) => {
 					name: item.name,
 					price: item.price,
 					sellingMethod: item.sellingMethod,
+					weightIncrement: item.weightIncrement ?? null,
 					unitDescription: item.unitDescription,
 					brandName: item.brandName,
 					secondLevelCategory: item.secondLevelCategory,
 				}));
+				rememberWeightSteps(page, items);
 
 				return {
 					content: [{
@@ -92,4 +95,4 @@ export const registerSearchShufersalTool = (server: McpServer) => {
 			}
 		}
 	);
-}; 
+};

@@ -31,6 +31,7 @@ export interface SearchResultItem {
     name: string;
     price: number;
     sellingMethod: { code: string };
+    weightIncrement?: number | null;
     unitDescription: string;
     brandName: string;
     secondLevelCategory: string;

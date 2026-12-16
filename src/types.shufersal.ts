@@ -2,11 +2,11 @@ declare global {
     interface Window {
         ajaxCall: (
             url: string,
-            data: string,
+            data: string | { quantity: number },
             success: () => void,
-            error: null,
+            contentType: string | null,
             searchParams: Record<string, string>
-        ) => Promise<Response>;
+        ) => Promise<unknown>;
     }
 }
 

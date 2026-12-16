@@ -17,6 +17,7 @@ test("verify additions in an intercepted browser session", async t => {
     const base = CONFIG.SHUFERSAL_BASE_URL;
     let count = 0;
     let kg = 0;
+    let packages = 0;
     let weightIncrement = 500;
     let mode = "normal";
     let posts = 0;
@@ -26,14 +27,18 @@ test("verify additions in an intercepted browser session", async t => {
         posts++;
         const data = JSON.parse(payload);
         if (data.productCode === "002" && data.sellingMethod === "BY_WEIGHT" && data.frontQuantity === data.qty) {
-            kg += data.qty;
+            kg = data.qty;
+            return '<div class="ack"></div>';
+        }
+        if (data.productCode === "004" && data.sellingMethod === "BY_PACKAGE" && data.frontQuantity === data.qty) {
+            packages = data.qty;
             return '<div class="ack"></div>';
         }
         if (path !== "/cart/add" || data.productCode !== "001" || data.sellingMethod !== "BY_UNIT" ||
             data.frontQuantity !== data.qty || data.productCodePost !== data.productCode) {
             return '<div class="error">private</div>';
         }
-        if (mode !== "ignored") count += mode === "partial" ? 1 : data.qty;
+        if (mode !== "ignored") count = mode === "partial" ? count + 1 : data.qty;
         if (mode === "lost") throw new Error("private");
         if (mode === "unreadable") unreadable = true;
         return ' <div class="ack">private</div>';
@@ -50,8 +55,9 @@ test("verify additions in an intercepted browser session", async t => {
         }
         if (request.url() === base + "cart/load") {
             const rows = (count ? row("001", "BY_UNIT", count, count * 4) : "") +
-                (kg ? row("002", "BY_WEIGHT", kg, kg * 8) : "");
-            const body = summary(Number(count > 0) + Number(kg > 0), count * 4 + kg * 8, rows);
+                (kg ? row("002", "BY_WEIGHT", kg, kg * 8) : "") +
+                (packages ? row("004", "BY_PACKAGE", packages, packages * 5) : "");
+            const body = summary([count, kg, packages].filter(Boolean).length, count * 4 + kg * 8 + packages * 5, rows);
             return request.respond({ contentType: "text/html", body: unreadable ? "private" : body });
         }
         return request.abort();
@@ -119,4 +125,19 @@ test("verify additions in an intercepted browser session", async t => {
     await search({ query: "onion" });
     await add({ ...weighted, qty: 0.75 }, "not_sent");
     assert.equal(posts, 10);
+
+    const pack = { product_id: "004", sellingMethod: "BY_PACKAGE", qty: 1 };
+    await add(pack, "verified");
+    const more = { ...pack, qty: 2, requestId: "more" };
+    const added = await add(more, "verified");
+    assert.deepEqual([added.before, added.qty, added.expected, added.after], [1, 2, 3, 3]);
+    assert.equal((await add(more, "verified")).response, "recheck");
+    await add({ ...pack, qty: Number.MAX_SAFE_INTEGER }, "not_sent");
+    assert.equal(posts, 12);
+
+    weightIncrement = 100;
+    kg = 0.1;
+    await search({ query: "onion" });
+    const decimal = await add({ ...weighted, qty: 0.2 }, "verified");
+    assert.deepEqual([decimal.expected, decimal.after], [0.3, 0.3]);
 });

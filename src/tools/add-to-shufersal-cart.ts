@@ -9,7 +9,7 @@ import { quantityError } from "../quantities.js";
 const inputSchema = {
     product_id: z.string().trim().min(1).describe("Product ID from search results"),
     sellingMethod: z.enum(["BY_UNIT", "BY_PACKAGE", "BY_WEIGHT"]),
-    qty: z.number().finite().positive().describe("Kilograms in the searched product's weight increment, or whole units or packages"),
+    qty: z.number().finite().positive().describe("Amount to add in kilograms (multiples of the searched step), whole units or packages"),
     comment: z.string().optional(),
     requestId: z.string().trim().min(1).max(128).optional().describe(
         "Unique ID per approved addition. Reuse the same ID for retries within this server session."
@@ -68,14 +68,21 @@ export const registerAddToShufersalCartTool = (server: McpServer) => {
         let response = prior ? "recheck" : "not_sent";
         let refreshed = false;
         try {
-            if (prior) {
-                before = prior.before;
-            } else {
+            if (!prior) {
                 const message = quantityError(page, product_id, sellingMethod, qty);
                 if (message) return result({ status: "not_sent", message });
-                before = quantity(await readCart(page), item);
+            }
+            before = prior?.before ?? quantity(await readCart(page), item);
+            // /cart/add replaces the line quantity. Sum weights in grams to avoid decimal drift.
+            const scale = sellingMethod === "BY_WEIGHT" ? 1000 : 1;
+            const combined = Math.round(before * scale) + Math.round(qty * scale);
+            const expected = combined / scale;
+            if (!prior) {
+                if (!Number.isSafeInteger(combined)) {
+                    return result({ status: "not_sent", message: "Combined quantity is too large." });
+                }
                 attempts.set(key, { ...target, before });
-                response = await submit(page, item);
+                response = await submit(page, { ...item, qty: expected });
                 if (response === "not_sent") {
                     attempts.delete(key);
                     return result({ status: "not_sent", message: "Reopen Shufersal before adding." });
@@ -84,7 +91,6 @@ export const registerAddToShufersalCartTool = (server: McpServer) => {
             refreshed = await refreshStore(page);
             const cart = await readCart(page);
             const after = quantity(cart, item);
-            const expected = before + qty;
             const verified = Math.abs(after - expected) < 1e-9 && after > before;
             if (!requestId && verified && !prior && response === "html") attempts.delete(key);
             return result({

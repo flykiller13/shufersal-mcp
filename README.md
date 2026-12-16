@@ -42,7 +42,7 @@ A Model Context Protocol server that provides automated shopping capabilities fo
   - Check `before`, `expected`, `after`, `otherLinesUnchanged` and the fresh store `total`. A changed quantity on another line makes the result `uncertain`. Check `get_cart` and Chrome before approving any further write.
 
 - **add_to_shufersal_cart**
-  - Add a product to the shopping cart (must be used after searching)
+  - Search first, then pass the amount to add. The server reads the current line and sends the combined quantity to Shufersal. For example, adding 1 kg to 0.5 kg requests a final 1.5 kg. Avoid editing the same line in Chrome while an addition is in progress.
   - Inputs:
     - `product_id` (string): Product ID from search results
     - `sellingMethod` (string): Selling method from search results

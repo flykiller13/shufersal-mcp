@@ -16,6 +16,7 @@ See the [plan](Plan.md) for build order. Move settled questions into the dated r
 | 2026-12-17 | Cache weight increments from search by browser page and product code. Validate in grams and submit kilograms. | The store provides the step in grams. Existing callers can continue passing the quantity alone. |
 | 2026-12-17 | Use `set_cart_quantity` for absolute edits and zero for removal. Resolve the entry number from a fresh read and compare other line quantities after writing. | Store entry numbers can change. A successful target change alone could hide a change to a different line. |
 | 2026-12-17 | Allow direct opening and ignore the optional `hasCreatedShoppingList` boolean. | Smarket manages lists independently. Existing callers can keep sending the flag. |
+| 2026-12-17 | Keep the MCP add quantity incremental and send the sum of the fresh baseline and increment to the store. Add weights in grams. | Live checks showed that the store replaces existing weights, unit counts and package counts. Rechecks must retain the original baseline and increment. |
 
 ## Open
 

@@ -19,23 +19,27 @@ Search defaults to 15 results. Match the product and category carefully. A searc
 | `BY_PACKAGE` | Package weight in grams | Package count |
 | `BY_UNIT` | Unit count | Unit count |
 
-These are observed order fields. Half a kilo of onions appeared as 500 and 0.5. On 2026-12-17 guest searches for בצל, עגבניות and תפוח returned eight weighted results across the three queries. Each had a numeric top-level `weightIncrement` of 500 grams. The storefront add script uses the same value for `qty` and `frontQuantity`. The fork sends kilograms in both fields for weighed items. Live acceptance of a half-kilo addition still needs checking.
+These are observed order fields. Half a kilo of onions appeared as 500 and 0.5. On 2026-12-17 guest searches for בצל, עגבניות and תפוח returned eight weighted results across the three queries. Each had a numeric top-level `weightIncrement` of 500 grams. The storefront add script uses the same value for `qty` and `frontQuantity`. The fork sends kilograms in both fields for weighed items. Live checks confirmed half-kilo additions for new weighted lines.
 
 ## Cart verification
 
 The original `add_to_shufersal_cart` treated a response beginning with `<div class` from `/cart/add` as success. The page could remain stale. The fork now opens the store again in the same tab and checks the product code and selling method through a fresh cart read. Response categories are diagnostic only. The error markup and interrupted responses have synthetic coverage only.
 
+On 2026-12-17 a new 0.5 kg line was verified live. Reusing the request ID triggered a read without another add request. With a fresh ID, sending 0.5 kg on an existing 0.5 kg line left it unchanged. In a separate run, sending 1 kg on a 0.5 kg line produced 1 kg. Both returned HTML and the tool correctly reported `uncertain`. For these weighted lines, `/cart/add` behaved like an absolute quantity setter. Check the cart before any further change.
+
 Reading `/online/he/cart/cartsummary` through the webpage tool exposed the count and total. Individual lines load through scripts. A matching total alone cannot verify the products or weights.
 
 On 2026-12-17 Chrome loaded the cart with a GET to `/online/he/cart/load`. A fresh request without restore parameters returned an HTML fragment. The summary count matched the number of product lines, including when a line contained multiple units. The quantity input and `data-entry-qty` agreed in kilograms for weighed items and counts for units. The line price appears in `.miglog-prod-totalPrize`. The store total appears in `.miglog-cart-summary-totalprice`.
 
-`get_cart` reads this fragment without refreshing the visible page. Confirm the active account in Chrome because a guest cart can also return a valid empty response. Package counts have synthetic coverage only. Package weight is unknown.
+`get_cart` reads this fragment without refreshing the visible page. Confirm the active account in Chrome because a guest cart can also return a valid empty response. Package counts were verified live on 2026-12-17. Package weight is unknown.
+
+Live checks on 2026-12-17 confirmed the same behavior for units and packages. Sending 2 on a line with 1 resulted in 2 for each. The fork now sends the combined quantity in both fields. A concurrent change between the read and the write can still be overwritten.
 
 ## Single-line edits
 
 On 2026-12-17 the public storefront script read `data-entry-number` from the product element. Its quantity helper called `/cart/update` with `entryNumber`, `qty` and `sellingMethod` in the query and a form body containing `quantity`. The single-line delete handler used that helper with zero. The separate `/cart/remove` route clears the whole cart.
 
-The fork compares product codes, selling methods and quantities independently of row order and entry numbers. Promotions can change prices, so the tool reports the fresh total separately. The request format and results have only been exercised with intercepted responses. Confirm the entry markup, kilogram handling and visible refresh during an approved live check.
+The fork compares product codes, selling methods and quantities independently of row order and entry numbers. Promotions can change prices, so the tool reports the fresh total separately. On 2026-12-17 live updates changed a weighted line from 1 to 2 to 0.5 kg, then removed it with zero. Chrome matched each read. During separate mixed-cart cleanup, two intermediate page comparisons did not match within six seconds. Fresh reads verified every removal and the remaining quantities. The final empty page matched after reload.
 
 ## Order history and privacy
 

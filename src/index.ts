@@ -7,6 +7,7 @@ import {
 	registerCreateShoppingListTableTool,
 	registerOpenShufersalTool,
 	registerSearchShufersalTool,
+	registerGetCartTool,
 	registerAddToShufersalCartTool
 } from "./tools/index.js";
 import { browserState } from "./browser.js";
@@ -32,6 +33,7 @@ registerReadWebpageContentTool(server);
 registerCreateShoppingListTableTool(server);
 registerOpenShufersalTool(server);
 registerSearchShufersalTool(server);
+registerGetCartTool(server);
 registerAddToShufersalCartTool(server);
 
 // Let the client read the console logs
